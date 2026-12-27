@@ -1,0 +1,7 @@
+{"url":"https://www.saucedemo.com","steps":[
+{"type":"standard_user","into":"Username"},{"type":"secret_sauce","into":"Password"},{"click":"Login"},{"expect":"Products"},
+{"click":"Add to cart #1 of 6"},{"click":"Add to cart #1 of 5"},{"click":"Cart, 2 items"},{"expect":"Your Cart"},
+{"click":"Remove #2 of 2"},{"click":"Checkout"},{"expect":"Checkout: Your Information"},
+{"click":"Continue"},{"expect":"First Name is required"},
+{"type":"Jan","into":"First Name"},{"type":"Testowy","into":"Last Name"},{"type":"00-001","into":"Zip/Postal Code"},
+{"click":"Continue"},{"expect":"Total: $32.39"},{"click":"Finish"},{"expect":"Thank you for your order"}]}

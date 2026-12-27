@@ -16,6 +16,8 @@ enum Action {
     /// Something without a name, by a description of how it looks; the local model finds it in a picture.
     case icon(String)
     case drag(String, to: String)
+    /// An address, or a path on the site that is open.
+    case open(String)
     /// Over the control `within`, or else in the middle of the window; again and again `until` this text is in sight.
     case scroll(Direction, within: String?, until: String?)
     /// Text that has to be in the window within three seconds.
@@ -29,6 +31,8 @@ struct Step: Decodable {
     /// For the report. What is typed may be a password, so only its length is told.
     var title: String
     var isSecret = false
+
+    static func isAddress(_ text: String) -> Bool { ["http://", "https://", "file://"].contains { text.lowercased().hasPrefix($0) } && URL(string: text) != nil }
 
     private static func size(_ text: String) -> String { text.isEmpty ? "nothing" : "\(text.count) character\(text.count == 1 ? "" : "s")" }
 
@@ -61,6 +65,10 @@ struct Step: Decodable {
             isSecret = true
         case ["doubleClick"]: (action, title) = (.doubleClick(words["doubleClick"]!), "double-click \(words["doubleClick"]!)")
         case ["rightClick"]: (action, title) = (.rightClick(words["rightClick"]!), "right-click \(words["rightClick"]!)")
+        case ["url"]:
+            let address = words["url"]!
+            guard address.hasPrefix("/") || Self.isAddress(address) else { throw Failure(text: "\"\(address)\" is not an address; it begins with https://, http://, file:// or /") }
+            (action, title) = (.open(address), "url \(address)")
         case ["icon"]: (action, title) = (.icon(words["icon"]!), "icon \(words["icon"]!)")
         case ["drag", "to"]: (action, title) = (.drag(words["drag"]!, to: words["to"]!), "drag \(words["drag"]!) to \(words["to"]!)")
         case ["scroll"], ["in", "scroll"], ["scroll", "until"], ["in", "scroll", "until"]:
@@ -68,7 +76,7 @@ struct Step: Decodable {
             action = .scroll(way, within: words["in"], until: words["until"])
             title = "scroll \(way)" + (words["in"].map { " in \($0)" } ?? "") + (words["until"].map { " until \($0)" } ?? "")
         case let keys:
-            throw Failure(text: "a step is exactly one of click, doubleClick, rightClick, icon, ask, key, expect, scroll (with in, until or neither), drag with to, or type, replace or secret with into; this one has \(keys.isEmpty ? "nothing" : keys.joined(separator: ", "))")
+            throw Failure(text: "a step is exactly one of click, doubleClick, rightClick, icon, ask, key, expect, url, scroll (with in, until or neither), drag with to, or type, replace or secret with into; this one has \(keys.isEmpty ? "nothing" : keys.joined(separator: ", "))")
         }
     }
 }
@@ -78,6 +86,10 @@ struct Scenario: Decodable {
     var app: String?
     /// Remote debugging port of an Electron app or Chrome, 1 to 65535.
     var port: Int?
+    /// The page to open in a browser of its own.
+    var url: String?
+    /// Show that browser; without it nobody sees it.
+    var window: Bool?
     /// Part of the title or address of one page, when the port has several.
     var page: String?
     /// True reads the app from a picture of its window, false through Accessibility; without it the runner decides.
@@ -94,14 +106,17 @@ struct Scenario: Decodable {
     init(from decoder: any Decoder) throws {
         let all = try decoder.container(keyedBy: Key.self)
         func value<T: Decodable>(_ key: String) throws -> T? { try all.decodeIfPresent(T.self, forKey: Key(stringValue: key)) }
-        if let unknown = all.allKeys.first(where: { !["app", "port", "page", "screen", "steps"].contains($0.stringValue) }) {
+        if let unknown = all.allKeys.first(where: { !["app", "port", "url", "window", "page", "screen", "steps"].contains($0.stringValue) }) {
             throw Failure(text: "unknown \"\(unknown.stringValue)\" in the scenario")
         }
         (app, port, page, screen) = (try value("app"), try value("port"), try value("page"), try value("screen"))
         steps = try value("steps") ?? []
-        guard (app == nil) != (port == nil) else { throw Failure(text: "a scenario needs app or port, and not both") }
+        (url, window) = (try value("url"), try value("window"))
+        guard [app != nil, port != nil, url != nil].count(where: { $0 }) == 1 else { throw Failure(text: "a scenario needs one of app, port and url") }
+        guard url.map(Step.isAddress) ?? true else { throw Failure(text: "\"url\" begins with https://, http:// or file://") }
+        guard url != nil || window == nil else { throw Failure(text: "\"window\" goes with url") }
         guard app?.isEmpty != true else { throw Failure(text: "\"app\" is empty") }
-        guard port != nil || page == nil, port == nil || screen == nil else {
+        guard port != nil || page == nil, app != nil || screen == nil else {
             throw Failure(text: "\"page\" goes with port, \"screen\" with app")
         }
         guard !steps.isEmpty else { throw Failure(text: "the scenario has no steps") }

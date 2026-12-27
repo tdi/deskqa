@@ -1,11 +1,11 @@
 ---
 name: deskqa
-description: Use when asked to test, click through, try out or check a macOS desktop app (native, Electron, GPUI or custom-drawn), to verify a UI change in the real running app, to reproduce a desktop UI bug, or to write a repeatable UI scenario for one. Not for websites in a browser.
+description: Use when asked to test, click through, try out or check a macOS desktop app (native, Electron, GPUI or custom-drawn), to verify a UI change in the real running app, to reproduce a desktop UI bug, or to write a repeatable UI scenario for one. Also for a repeatable click-through test of a web page in a fresh browser; not for browsing in the user's own browser.
 ---
 
-# Driving a desktop app with deskqa
+# Driving an app with deskqa
 
-deskqa clicks, types, scrolls, drags and checks in a running Mac app. You name the controls; most steps take milliseconds. Clicks are real.
+deskqa clicks, types, scrolls, drags and checks in a running Mac app, or on a web page. You name the controls; most steps take milliseconds. Clicks are real.
 
 ## Find the tool
 
@@ -15,16 +15,16 @@ deskqa clicks, types, scrolls, drags and checks in a running Mac app. You name t
 | | Command line | MCP |
 |---|---|---|
 | Controls and text | `deskqa --list <app>` | `look` |
-| Picture of the window | `deskqa --look <app> out.png`, when the text is not enough (not for `port:`) | `look` with `screenshot: true` |
-| Run steps | `deskqa scenario.json`; exit code 0 passed, 1 a step failed, 2 the file or the app is wrong. `--json` before the file gives a report for scripts | `act` |
+| Picture of the window | `deskqa --look <app> out.png`, when the text is not enough (not for `port:` or a web page) | `look` with `screenshot: true` |
+| Run steps | `deskqa scenario.json`; exit code 0 passed, 1 a step failed, 2 the file or the app is wrong. `--changes` before the file adds what changed in the window, `--json` gives a report for scripts | `act` |
 
-`<app>` is a name, a bundle id, or `port:9333` for an Electron app started with `--remote-debugging-port=9333`. In a scenario file that is `"app": "..."` or `"port": 9333`.
+`<app>` is a name, a bundle id, or `port:9333` for an Electron app started with `--remote-debugging-port=9333`. In a scenario file that is `"app": "..."` or `"port": 9333`. For a web page see below.
 
 deskqa reads a native app through `accessibility`, or as a `picture` (text recognition) when the app does not describe its controls. The first line of `--list` or `look` says which.
 
 ## Work like this
 
-1. **Start the app** if it is not running. deskqa does not start apps.
+1. **Start the app** if it is not running. deskqa starts no app, only its own browser.
 2. **Look first.** Names in steps must match exactly, so copy them from what you saw. Do not guess.
 3. **Act in batches.** Explore a new flow in a few short runs, since you cannot know the text of a dialog before it opens. Then put the whole flow in one `act` or one file.
    For a scenario that will run again, begin from a known state: restart the app, or set what it needs. A `click` on a switch turns it off the second time. `look` and `--list` show `(on)` or `(off)`; steps cannot check that, so `expect` a text that depends on it.
@@ -49,12 +49,17 @@ One action each; two in one step are refused. Names are exact, but case does not
 | `{ "type": "coffee", "into": "Search field" }` | Adds to what is in the field. In a `picture`, `into` is any text inside the field, such as its placeholder. |
 | `{ "replace": "tea", "into": "Search field" }` | In place of what is there. `""` clears the field, except in a `picture`. |
 | `{ "secret": "TEST_PASSWORD", "into": "Password" }` | Types the environment variable with this name. For passwords, and only in a scenario file. Never put a password in `type`. |
+| `{ "url": "/cart" }` | Goes to a path on the same site, or to a whole address. Only on web pages. |
 | `{ "key": "cmd+k" }` | `return`, `escape`, `tab`, `up`, `shift+=` … |
 | `{ "expect": "12 results" }` | Text that must be there within 3 seconds. Part of a line is enough, so make it specific. |
 | `{ "scroll": "down", "in": "Invoice 1", "until": "Invoice 40" }` | `up`, `down`, `left`, `right`. `in`: anything inside the list you mean; without it the middle of the window scrolls. `until`: go on until this text is in sight, in whole words; without it one short scroll. |
 | `{ "drag": "Invoice 2", "to": "Archive" }` | One named control onto another; both must be in sight. |
 | `{ "icon": "gear icon" }` | Something without a name, by its looks. See below. |
 | `{ "ask": "open the settings" }` | A control in plain words. See below. |
+
+**Several controls with one name** are listed as `Edit #1 of 3`, `Edit #2 of 3`: use that whole text as the name. They are counted from the top, so look at what is around them first. When their count has changed the step fails; look again.
+
+**What changed** comes back from `act`, and from `--changes`: `-` went, `+` came. Often you need no second look.
 
 **`expect` or `until`?** `expect` can pass for text far down a list that nobody sees. To prove that something is in sight, use `scroll` with `until`.
 
@@ -85,6 +90,27 @@ One action each; two in one step are refused. Names are exact, but case does not
 Items of a menu appear once it is open: `click` the menu, then the item.
 
 With `port:N`, keys go to the page. A shortcut that only the menu bar knows does nothing there: click something in the page instead.
+
+## Web pages
+
+`deskqa --list https://example.com` shows a page. In a scenario file the target is `"url"`:
+
+```json
+{ "url": "https://shop.example.com", "steps": [
+  { "type": "tea", "into": "Search" },
+  { "key": "return" },
+  { "expect": "12 results" }
+] }
+```
+
+Over MCP the app is `browser`; begin with a `url` step. It stays open between calls, while a scenario file always starts a new one.
+
+- It is a browser of its own with an empty profile, and nobody sees it: `"window": true` in the file shows it. Nobody is logged in. For a login use `secret`, in a file.
+- It waits for the page after each click, steps reach into iframes, and a new tab is followed.
+- "the page reported" lists errors of the page and dialogs that were answered for it: `alert` with OK, `confirm` and `prompt` with Cancel. Tell the user of errors that look like bugs.
+- A cookie banner often covers the page. Look, and `click` its button to refuse.
+- `ask` is right only about half the time on web pages. `click` names.
+- It cannot choose from a `<select>`, upload a file, or say yes to a `confirm`. Tell the user.
 
 ## Take care
 

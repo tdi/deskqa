@@ -3,7 +3,7 @@ import os
 
 /// The app under test: what is on its screen, and what a step does to it.
 protocol Driver {
-    /// How the window is read: accessibility, electron or picture.
+    /// How the window is read: accessibility, electron, browser or picture.
     var kind: String { get }
     func elements() throws -> [Element]
     func text() throws -> String
@@ -18,11 +18,20 @@ protocol Driver {
     func sees(_ text: String) throws -> Bool
     /// Changes when something at this point was scrolled.
     func scrolled(at point: CGPoint) throws -> String
+    /// Goes to an address; only a browser can.
+    func open(_ address: String) throws -> String
+    /// What the page itself complained of since the last time: errors in its scripts, and dialogs that were answered for it.
+    func takeComplaints() -> [String]
     /// Types and makes sure that it arrived; `replacing` first selects all that is in the field. The answer is a note for the report, mostly empty.
     func insert(_ text: String, into element: Element, replacing: Bool) throws -> String
     func key(_ key: KeyPress) throws
     /// A JPEG of the window.
     func screenshot() throws -> Data
+}
+
+extension Driver {
+    func open(_ address: String) throws -> String { throw Failure(text: "url works only in a browser that deskqa started") }
+    func takeComplaints() -> [String] { [] }
 }
 
 enum Gesture {

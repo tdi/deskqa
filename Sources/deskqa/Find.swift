@@ -12,11 +12,50 @@ func usable(_ elements: [Element], fields: Bool) -> [Element] {
     elements.filter { $0.enabled && (fields ? fieldRoles.contains($0.role) : !["AXStaticText", "AXWindow"].contains($0.role)) }
 }
 
+/// Links with one address are one choice: a page likes to have them in its menu and again in its footer.
+private func oneIfSame(_ found: [Element]) -> [Element] {
+    guard found.count > 1, let address = found[0].address, found.allSatisfy({ $0.address == address }) else { return found }
+    return [found[0]]
+}
+
 /// Controls whose label is exactly `label`, or is once its icon is dropped.
 func named(_ label: String, in elements: [Element], fields: Bool) -> [Element] {
     let usable = usable(elements, fields: fields)
     let exact = usable.filter { $0.label.caseInsensitiveCompare(label) == .orderedSame }
-    return exact.isEmpty ? usable.filter { bare($0.label).caseInsensitiveCompare(label) == .orderedSame } : exact
+    if !exact.isEmpty { return oneIfSame(exact) }
+    let plain = usable.filter { bare($0.label).caseInsensitiveCompare(label) == .orderedSame }
+    guard plain.isEmpty, let one = Numbered(label) else { return oneIfSame(plain) }
+    // Counted among all controls, as a list shows them. With one more or one less the number may mean another: then it is nobody.
+    let all = one.all(in: elements)
+    guard all.count == one.total, one.number <= one.total else { return [] }
+    return !fields || fieldRoles.contains(all[one.number - 1].role) ? [all[one.number - 1]] : []
+}
+
+/// "Edit #2 of 3": one of several controls with the same name, from the top.
+struct Numbered {
+    var name: String
+    var number: Int
+    var total: Int
+
+    init?(_ text: String) {
+        guard let parts = text.wholeMatch(of: /(.+) #([1-9][0-9]{0,3}) of ([1-9][0-9]{0,3})/), let number = Int(parts.2), let total = Int(parts.3) else { return nil }
+        (name, self.number, self.total) = (String(parts.1), number, total)
+    }
+
+    func all(in elements: [Element]) -> [Element] { usable(elements, fields: false).filter { $0.label.caseInsensitiveCompare(name) == .orderedSame } }
+}
+
+/// The names a step can use for these controls, each only for one of them.
+func distinct(_ elements: [Element]) -> [String] {
+    let canUse = elements.map { !usable([$0], fields: false).isEmpty }
+    var totals: [String: Int] = [:], counts: [String: Int] = [:]
+    for (element, isUsable) in zip(elements, canUse) where isUsable { totals[element.label.lowercased(), default: 0] += 1 }
+    return zip(elements, canUse).map { element, isUsable in
+        let key = element.label.lowercased()
+        guard isUsable, let total = totals[key], total > 1 else { return element.label }
+        counts[key, default: 0] += 1
+        return "\(element.label) #\(counts[key]!) of \(total)"
+    }
 }
 
 /// Whether the text holds these words, and not just the beginning of others: "Line 1" is not in "Line 19".
@@ -27,7 +66,13 @@ func holds(_ text: String, _ words: String) -> Bool {
 /// The one control with this name.
 func find(_ label: String, in elements: [Element], fields: Bool) throws -> Element {
     let found = named(label, in: elements, fields: fields)
-    if found.count > 1 { throw Failure(text: "\(found.count) \(fields ? "fields" : "controls") are called \"\(label)\"") }
+    if found.count > 1 {
+        let total = Numbered("\(label) #1 of 1")?.all(in: elements).count ?? 0
+        throw Failure(text: "\(found.count) \(fields ? "fields" : "controls") are called \"\(label)\"\(total > 1 ? "; a list numbers them, such as \"\(label) #1 of \(total)\"" : "")")
+    }
+    if found.isEmpty, let one = Numbered(label), !one.all(in: elements).isEmpty, one.all(in: elements).count != one.total {
+        throw Failure(text: "there are now \(one.all(in: elements).count) controls called \"\(one.name)\", not \(one.total); look again")
+    }
     guard let one = found.first else {
         let near = nearest(label, among: usable(elements, fields: fields).map(\.label))
         throw Failure(text: "no \(fields ? "text field" : "control") is called \"\(label)\"\(near.map { "; the nearest is \"\($0)\"" } ?? "")")
@@ -102,7 +147,7 @@ func ranked(_ elements: [Element], for task: String) -> [Element] {
 
 /// The model can be wrong and sure of it, so it may not choose what is hard to take back, nor one of several that look the same to it.
 func checkPick(_ pick: Element, of elements: [Element], task: String, text: () throws -> String) throws {
-    let same = usable(elements, fields: false).filter { $0.role == pick.role && $0.label == pick.label }
+    let same = oneIfSame(usable(elements, fields: false).filter { $0.role == pick.role && $0.label == pick.label })
     guard same.count < 2 else { throw Failure(text: "the choice was \"\(pick.label)\", but \(same.count) controls are called that") }
     // "OK" says nothing of what it agrees to. Accessibility gives the dialog's text; elsewhere it is somewhere in the window.
     guard !Risk.names(task), !Risk.isUnaskedChange(pick.label, for: task), try !isRisky(pick, text: text) else {

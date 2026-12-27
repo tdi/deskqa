@@ -19,3 +19,4 @@ jobs:
       - run: .build/release/deskqa --self-check
       - run: python3 tests/protocol.py
       - run: python3 tests/electron.py
+      - run: python3 tests/browser.py

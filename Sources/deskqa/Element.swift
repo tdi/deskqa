@@ -10,10 +10,15 @@ struct Element {
     var enabled = true
     /// Whether a switch or a checkbox is on; nil for everything else.
     var isOn: Bool?
+    var condition: String { (isOn.map { $0 ? "  (on)" : "  (off)" } ?? "") + (enabled ? "" : "  (disabled)") }
     /// The live control, when it was read through Accessibility.
     var ref: AXUIElement?
     /// Chromium's number for it, when it was read through DevTools.
     var node: Int?
+    /// Where a link of a page goes.
+    var address: String?
+    /// The frame of the page it is in.
+    var web: WebFrame?
     /// What the dialog around it says; nil outside a dialog or when that is not known.
     var dialog: String?
 }

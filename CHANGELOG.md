@@ -2,6 +2,18 @@
 
 Before 1.0 the scenario format, the JSON report and the command line may change in any 0.x release. Changes that break something are marked **breaking**.
 
+## 0.2.0
+
+- **Web pages.** `"url"` in a scenario, or the app `browser` in the MCP server, starts a Chrome of its own: invisible unless you ask to see it, with an empty profile that is deleted afterwards. A `url` step goes to another page, and steps follow a link into a new tab.
+- Waits after each click and key in that browser until the page has loaded and gone quiet, so fewer steps need an `expect` just to wait.
+- Sees inside iframes, also those of other sites, in Electron apps too.
+- Tells what the page complained of: errors in its scripts, failed requests, and dialogs such as `alert`, which it answers with OK, or Cancel where there is a choice.
+- Several controls with one name have numbers, such as `Edit #2 of 3`. A number stops working when their count changes, so that it never means another control.
+- `act` returns what changed in the window. On the command line, `--changes` does.
+- Sees number fields and menu items with a check mark on pages and in Electron apps.
+- Links with the same name and the same address count as one.
+- **breaking** `click` on a name that ends in a number like `#2 of 3` now means the second of three, unless a control has exactly that name.
+
 ## 0.1.0
 
 First public release.

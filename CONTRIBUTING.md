@@ -9,6 +9,7 @@ Before a pull request:
 .build/release/deskqa --self-check
 python3 tests/protocol.py
 python3 tests/electron.py
+python3 tests/browser.py
 python3 tests/mcp.py    # this and the next click for real on your screen: hands off the mouse
 ./demo.sh scenarios/fixture-pointer.json
 ```

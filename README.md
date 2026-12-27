@@ -10,7 +10,11 @@
 
 **deskqa** clicks, types and checks in real desktop apps on a Mac. A coding agent drives it with a skill or over MCP; a script drives it with a JSON file. You name the controls, and no screenshots go to a large model between steps, so a step takes milliseconds instead of seconds.
 
-It works with native apps, with Electron apps, and with apps that draw everything themselves and tell macOS nothing (GPUI, custom canvases).
+It works with native apps, with Electron apps, with [web pages](#web-pages), and with apps that draw everything themselves and tell macOS nothing (GPUI, custom canvases).
+
+An agent got one sentence, wrote the steps, and found out what is broken in a practice shop:
+
+<p align="center"><img src="docs/demo.gif" alt="An agent tests the checkout of a practice shop with deskqa and reports a field that takes no text and a button that does nothing" width="100%"></p>
 
 > **0.x.** The scenario format may still change. Needs macOS 15 or later and Swift 6 (Xcode or its command line tools). The drivers for native apps are tested by hand, so far only on macOS 27 with Apple silicon.
 
@@ -34,14 +38,15 @@ macOS asks for permissions for the app that *starts* deskqa: your terminal, edit
 
 | Permission | Needed for |
 |---|---|
-| Accessibility | every app except `electron` |
+| Accessibility | every app except `electron` and `browser` |
 | Screen & System Audio Recording | `picture`, and screenshots |
 
-## Three ways to see a window
+## Four ways to see a window
 
 | | For | How it clicks | One click* |
 |---|---|---|---|
 | **`electron`** | Electron or Chrome started with `--remote-debugging-port` | inside the page; works with a locked screen | 25–75 ms |
+| **`browser`** | web pages, in a Chrome that deskqa starts | inside the page, then waits for the page | 65 ms and up |
 | **`accessibility`** | apps that describe their controls to macOS | presses the control; the pointer moves only for list rows and fields | 15–310 ms |
 | **`picture`** | everything else | finds the text, then a real click with the pointer | 260–510 ms |
 
@@ -66,14 +71,14 @@ Then ask for what you want: *"Check in the running app that search finds a custo
 For an agent without a shell, to limit it to certain apps, or for many `ask` steps, since the server keeps the model loaded. Name the apps it may drive; it refuses any other, and `any` lifts the limit.
 
 ```sh
-claude mcp add deskqa -- deskqa --mcp com.example.app port:9333
+claude mcp add deskqa -- deskqa --mcp com.example.app port:9333 browser
 ```
 
 | Tool | What it does |
 |---|---|
 | `apps` | lists the running apps it may drive |
 | `look` | controls and text of a window, with a screenshot on request |
-| `act` | runs a list of steps in one call, and on a failure says what the window shows |
+| `act` | runs a list of steps in one call, and says what changed in the window, or after a failure what it shows |
 
 `look` and `act` take `"screen": true` to force a `picture`.
 
@@ -96,13 +101,14 @@ The server refuses clicks that may not be undoable, such as *Delete*, *Send*, *S
 ```sh
 deskqa my-test.json           # exit code 0 when every step passed
 deskqa --json my-test.json    # the same, with a report for scripts
+deskqa --changes my-test.json # the same, and says what changed in the window
 ```
 
 Each step does exactly one thing. All of them are checked before the first one runs, so a typo never leaves a test half done.
 
 | Step | |
 |---|---|
-| `click` | The control with exactly this name. Case and a leading icon are ignored. |
+| `click` | The control with exactly this name. Case and a leading icon are ignored. Of several with one name, `Edit #2 of 3` is the second; when there are no longer three, the step fails. |
 | `type` + `into` | Adds text to the field with this name, and makes sure the text arrived. In a `picture`, `into` is any text inside the field. |
 | `replace` + `into` | Puts the text in place of what is in the field. An empty text clears the field, except in a `picture`. |
 | `secret` + `into` | Like `type`, with the text of the environment variable named here. It is hidden in all output. |
@@ -111,6 +117,7 @@ Each step does exactly one thing. All of them are checked before the first one r
 | `doubleClick`, `rightClick` | The same as `click`, with two clicks or the other button. |
 | `scroll` | `up`, `down`, `left` or `right`, over the control named `in`, or else in the middle of the window. With `until` it goes on until that text is in sight, and fails at the end of the list. |
 | `drag` + `to` | Drags one named control onto another. |
+| `url` | Goes to an address, or to a path such as `/cart` on the same site. Only for [web pages](#web-pages). |
 | `ask` | A control in plain words, picked by a [local model](#plain-words). |
 | `icon` | An icon without a name, by [how it looks](#icons). |
 
@@ -125,14 +132,41 @@ A passed `click` means the click was made, not that the app did the right thing.
 The target is one of:
 
 - `"app"`: name or bundle id of a running app. Add `"screen": true` to force `picture`, or `false` to force `accessibility`.
+- `"url"`: a web page, in a [browser of its own](#web-pages).
 - `"port"`: the debugging port of an Electron app. Add `"page"`, part of its title or address, when there are several.
 
 To find the names, list what deskqa sees:
 
 ```sh
-deskqa --list com.example.app          # controls and text; or port:9333
+deskqa --list com.example.app          # controls and text; or port:9333, or https://…
 deskqa --look com.example.app out.png  # the picture, and the text read from it
 ```
+
+## Web pages
+
+```json
+{
+  "url": "https://shop.example.com",
+  "steps": [
+    { "type": "tea", "into": "Search" },
+    { "key": "return" },
+    { "expect": "12 results" },
+    { "url": "/cart" },
+    { "expect": "Your cart is empty" }
+  ]
+}
+```
+
+deskqa starts a browser for the scenario: Chrome, or else Chromium, Brave, Edge or one that Playwright downloaded. `DESKQA_BROWSER` names another. It has an empty profile, so nobody is logged in, and the profile is deleted afterwards. The browser is invisible; `"window": true` shows it.
+
+- After a click or a key deskqa waits until the page has loaded and gone quiet, at most 3 seconds. When nothing happens, it does not wait.
+- Steps reach into iframes, and go on in a tab that has just opened.
+- `alert`, `confirm` and `prompt` would stop the page. deskqa answers an `alert` with OK and the others with Cancel, and says so.
+- The report tells what the page complained of: errors in its scripts, `console.error`, and requests that failed. You see it after a failure, with `--changes`, and always in `--json` and over MCP.
+
+[scenarios/shop.json](scenarios/shop.json) buys something in [Sauce Demo](https://www.saucedemo.com), a shop made for practice: 20 steps in about 2.5 seconds.
+
+Over MCP the app is called `browser`. It stays open between calls; add `--show-browser` to see it.
 
 ## Plain words
 
@@ -143,6 +177,8 @@ deskqa-model    # 3.2 GB; needs macOS 27 and Apple silicon
 ```
 
 It is optional, and only `ask` and `icon` use it. It often says "none" when unsure, and it can also be wrong and sound certain, so check with `expect` and prefer `click` wherever you know the name.
+
+Web pages are harder for it than apps. On six public sites with 90 to 800 controls each, it chose right in 13 of 27 tries, refused 11 and was wrong in 3. A choice there took 0.5 to 1 second.
 
 ### Icons
 
@@ -157,7 +193,7 @@ In two real windows it found 15 of 18 icons, missed three, and never clicked a w
 deskqa clicks for real, so when in doubt it stops.
 
 - **Stays in its app.** Keys are sent to the app's own process. A click in a `picture` is made only if that window would get it: not through a menu, a notification or another app. When the app quits, the run ends.
-- **Never picks between two.** Two controls with one name, two pages on a port, two copies of an app: it fails and says so.
+- **Never picks between two.** Two controls with one name, two pages on a port, two copies of an app: it fails and says so. Only links that go to the same address count as one.
 - **Looks again before it clicks.** If a `picture` changed since it was read, the target is found anew or the step fails.
 - **Leaves macOS alone.** No Apple menu, and no shortcuts such as Spotlight, log out or force quit.
 - **Gives the model less.** `ask` may not choose what looks irreversible, such as *Delete*, or *OK* under "This cannot be undone". A `click` with the exact name may, except through an MCP server without `--allow-risky`.
@@ -168,11 +204,12 @@ These are guards against accidents, not a sandbox. Use test data, not the accoun
 
 - `picture` sees text, and icons only through [`icon`](#icons). It reads only the app's frontmost window. That window must be on the screen, and the pointer is borrowed for a moment.
 - The first text recognition after a restart can take half a minute.
-- `electron` does not look inside iframes, so VS Code webviews are out of reach. Its keys go to the page: a shortcut that only the menu bar knows does nothing.
+- `electron` looks into 30 iframes at most. Its keys go to the page: a shortcut that only the menu bar knows does nothing.
 - Text recognition can misread a letter. `--look` shows what it read, and a failed step names the nearest text. It reads the languages of your Mac and English; set `DESKQA_LANGUAGES=de-DE,en-US` for others, or to get the same on every machine.
 - No drawing on a canvas, and no clicking by coordinates.
-- deskqa does not start apps, and `expect` waits at most 3 seconds.
-- Rows or buttons with the same name cannot be told apart yet.
+- deskqa starts no app except its browser, and `expect` waits at most 3 seconds.
+- On a web page: no choosing from a `<select>`, no file upload, and no saying yes to a `confirm`.
+- Rows or buttons with the same name are told apart only by their number.
 
 ## Tests
 
@@ -181,6 +218,7 @@ These are guards against accidents, not a sandbox. Use test data, not the accoun
 | `.build/release/deskqa --self-check` | the rules for names, steps, keyboards, languages, secrets and risk | nothing |
 | `tests/protocol.py` | the command line, the MCP protocol and bad input | nothing |
 | `tests/electron.py` | the page driver, scrolling, dragging, secrets, the JSON report, risky clicks | any Chromium |
+| `tests/browser.py` | web pages: waiting, tabs, iframes, errors, cleaning up | any Chromium |
 | `tests/mcp.py` | both native drivers, a covered window, an app that quits | permissions, hands off the mouse |
 | `./demo.sh scenarios/fixture-picture.json` | `picture` from start to end, with a dialog | permissions |
 | `./demo.sh scenarios/fixture-pointer.json` | scrolling, dragging, double and right click | permissions, hands off the mouse |
@@ -188,7 +226,7 @@ These are guards against accidents, not a sandbox. Use test data, not the accoun
 
 `scenarios/fixture-model.json`, `scenarios/fixture-icons.json` and `scenarios/vscode-model.json` need the model.
 
-CI runs the first three on macOS 15 and 26. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [changelog](CHANGELOG.md).
+CI runs the first four on macOS 15 and 26. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [changelog](CHANGELOG.md).
 
 ## Licence and credits
 

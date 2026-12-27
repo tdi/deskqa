@@ -21,6 +21,18 @@ func selfCheck() {
     precondition(named("Go", in: [element("AXButton", "O Go"), element("AXButton", "Go")], fields: false).count == 1)
     precondition(fails { _ = try find("Edit", in: screen, fields: false) })
 
+    // Numbers for controls with the same name.
+    precondition(distinct(screen).suffix(2) == ["Edit #1 of 2", "Edit #2 of 2"] && distinct(screen)[0] == "Save")
+    precondition(named("Edit #2 of 2", in: screen, fields: false).count == 1 && named("Edit #2 of 3", in: screen, fields: false).isEmpty && named("Edit #3 of 2", in: screen, fields: false).isEmpty)
+    precondition(named("Issue #2 of 3", in: [element("AXButton", "Issue #2 of 3")], fields: false).count == 1)
+
+    let links = ["/a", "/a", "/b"].map { Element(role: "AXLink", label: "Blog", address: $0) }
+    precondition(named("Blog", in: Array(links.prefix(2)), fields: false).count == 1 && named("Blog", in: links, fields: false).count == 3)
+
+    // What changed.
+    precondition(changes(from: ["a", "b", "c"], to: ["a", "c", "d"]) == ["- b", "+ d"] && changes(from: ["a", "b"], to: ["b", "a"]) == [])
+    precondition(changes(from: ["a", "a"], to: ["a"]) == ["- a"] && changes(from: (1...30).map(String.init), to: ["x"]) == nil)
+
     precondition(nearest("Serch", among: ["Save", "Search", "Item"]) == "Search")
     precondition(nearest("Save", among: ["Item", "Save As…"]) == "Save As…")
     precondition(nearest("Totally other", among: ["Save", "Item", "OK"]) == nil)
@@ -29,12 +41,12 @@ func selfCheck() {
 
     // Steps: one action each, nothing unknown, nothing empty.
     func steps(_ json: String) throws { _ = try JSONDecoder().decode(Scenario.self, from: Data(#"{"app":"x","steps":[\#(json)]}"#.utf8)) }
-    precondition(!fails { try steps(#"{"click":"a"},{"ask":"b"},{"key":"cmd+k"},{"type":" ","into":"d"},{"replace":"","into":"d"},{"replace":"x","into":"d"},{"expect":"e"},{"doubleClick":"a"},{"rightClick":"a"},{"icon":"gear"},{"drag":"a","to":"b"},{"scroll":"down"},{"scroll":"up","in":"a"},{"scroll":"left","until":"b"},{"scroll":"down","in":"a","until":"b"}"#) })
+    precondition(!fails { try steps(#"{"click":"a"},{"ask":"b"},{"key":"cmd+k"},{"type":" ","into":"d"},{"replace":"","into":"d"},{"replace":"x","into":"d"},{"expect":"e"},{"doubleClick":"a"},{"rightClick":"a"},{"icon":"gear"},{"drag":"a","to":"b"},{"scroll":"down"},{"scroll":"up","in":"a"},{"scroll":"left","until":"b"},{"scroll":"down","in":"a","until":"b"},{"url":"https://a.b"},{"url":"/c"}"#) })
     for wrong in [
         "", "{}", #"{"click":"a","expect":"b"}"#, #"{"key":"a","click":"b"}"#, #"{"click":"a","into":"b"}"#, #"{"ask":"a","type":"b","into":"c"}"#,
-        #"{"type":"a"}"#, #"{"into":"a"}"#, #"{"clik":"a"}"#, #"{"replace":"a"}"#, #"{"replace":"a","into":""}"#, #"{"type":"a","replace":"b","into":"c"}"#, #"{"expect":""}"#, #"{"click":" "}"#, #"{"type":"","into":"a"}"#, #"{"key":"hyper+q"}"#, #"{"click":5}"#, #"{"secret":"DESKQA_NOT_SET","into":"a"}"#, #"{"secret":"HOME"}"#, #"{"scroll":"over"}"#, #"{"drag":"a"}"#, #"{"in":"a","until":"b"}"#, #"{"icon":"a","to":"b"}"#,
+        #"{"type":"a"}"#, #"{"into":"a"}"#, #"{"clik":"a"}"#, #"{"replace":"a"}"#, #"{"replace":"a","into":""}"#, #"{"type":"a","replace":"b","into":"c"}"#, #"{"expect":""}"#, #"{"click":" "}"#, #"{"type":"","into":"a"}"#, #"{"key":"hyper+q"}"#, #"{"click":5}"#, #"{"secret":"DESKQA_NOT_SET","into":"a"}"#, #"{"secret":"HOME"}"#, #"{"scroll":"over"}"#, #"{"drag":"a"}"#, #"{"in":"a","until":"b"}"#, #"{"icon":"a","to":"b"}"#, #"{"url":"a.b"}"#, #"{"url":"javascript:x"}"#,
     ] { precondition(fails { try steps(wrong) }, wrong) }
-    for wrong in [#"{"steps":[{"key":"a"}]}"#, #"{"app":"x","port":1,"steps":[{"key":"a"}]}"#, #"{"app":"x","stpes":[],"steps":[{"key":"a"}]}"#] {
+    for wrong in [#"{"steps":[{"key":"a"}]}"#, #"{"app":"x","port":1,"steps":[{"key":"a"}]}"#, #"{"app":"x","stpes":[],"steps":[{"key":"a"}]}"#, #"{"app":"x","url":"https://a.b","steps":[{"key":"a"}]}"#, #"{"url":"a.b","steps":[{"key":"a"}]}"#, #"{"app":"x","window":true,"steps":[{"key":"a"}]}"#, #"{"url":"https://a.b","screen":true,"steps":[{"key":"a"}]}"#] {
         precondition(fails { _ = try JSONDecoder().decode(Scenario.self, from: Data(wrong.utf8)) }, wrong)
     }
 

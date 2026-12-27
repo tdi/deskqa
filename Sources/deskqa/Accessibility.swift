@@ -216,10 +216,7 @@ enum PageDescription {
         } else { return }
         let element = AXUIElementCreateApplication(pid)
         guard AX.value(flag, of: element) as? Bool != true else { return }   // on already, for VoiceOver
-        if asked.isEmpty {
-            atexit { PageDescription.takeBack() }
-            for number in [SIGINT, SIGTERM, SIGHUP] { onSignal(number) }
-        }
+        if asked.isEmpty { Cleanup.atEnd { takeBack() } }
         asked[pid] = flag
         AXUIElementSetAttributeValue(element, flag as CFString, kCFBooleanTrue)
         // The page comes a second or two later, and then grows.
@@ -231,19 +228,6 @@ enum PageDescription {
             last = now.controls.count
             usleep(150_000)
         }
-    }
-
-    nonisolated(unsafe) private static var sources: [any DispatchSourceSignal] = []
-
-    private static func onSignal(_ number: Int32) {
-        signal(number, SIG_IGN)   // the source gets it instead
-        let source = DispatchSource.makeSignalSource(signal: number, queue: .global())
-        source.setEventHandler {
-            PageDescription.takeBack()
-            _exit(128 + number)
-        }
-        source.resume()
-        sources.append(source)
     }
 
     private static func takeBack() {

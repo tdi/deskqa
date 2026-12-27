@@ -40,6 +40,7 @@ func run(_ step: Step, on app: any Driver, careful: Bool) throws -> String {
         if !right { try allow(element) }
         try app.pointer(.click(times: right ? 1 : 2, right: right), at: app.place(element, loosely: false))
         return "\"\(element.label)\" by name"
+    case .open(let address): return try app.open(address)
     case .icon(let looks):
         // Nothing says what an icon does.
         guard !careful else { throw Failure(text: "what an icon does may not be undoable, and this server was started without --allow-risky. Only the user can allow it") }
@@ -138,6 +139,11 @@ func driver(pid: pid_t, screen: Bool? = nil) throws -> any Driver {
 }
 
 func driver(for scenario: Scenario) throws -> any Driver {
+    if let url = scenario.url {
+        let browser = try BrowserApp(window: scenario.window ?? false)
+        _ = try browser.open(url)
+        return browser
+    }
     if let port = scenario.port { return try ElectronApp(port: port, page: scenario.page) }
     return try driver(pid: runningApp(scenario.app ?? "").processIdentifier, screen: scenario.screen)
 }
@@ -145,8 +151,10 @@ func driver(for scenario: Scenario) throws -> any Driver {
 /// The controls and the text of the window, as an agent reads them.
 func describe(_ app: any Driver) throws -> String {
     let elements = try app.elements()
-    let shown = elements.prefix(300).map { "\($0.role.dropFirst(2))  \($0.label)\($0.isOn.map { $0 ? "  (on)" : "  (off)" } ?? "")\($0.enabled ? "" : "  (disabled)")" }
-    var out = "read by: \(app.kind)\ncontrols:\n" + shown.joined(separator: "\n")
+    let shown = zip(elements, distinct(elements)).prefix(300).map { "\($0.role.dropFirst(2))  \($1)\($0.condition)" }
+    var out = "read by: \(app.kind)\n"
+    if let browser = app as? BrowserApp { out += "page: \(try browser.location())\n" }
+    out += "controls:\n" + shown.joined(separator: "\n")
     if elements.count > shown.count { out += "\n(\(elements.count - shown.count) more controls not shown)" }
     if app.kind != "picture" {   // there the controls are the text
         let all = try app.text()
@@ -176,11 +184,15 @@ struct Outcome {
     var steps: [StepResult]
     /// What the window said after a failure.
     var window: String?
+    /// What the page complained of.
+    var complaints: [String] = []
     var passed: Bool { steps.allSatisfy { $0.status == .passed } }
+
+    var complaintText: String? { complaints.isEmpty ? nil : "the page reported:\n" + complaints.joined(separator: "\n") }
 
     /// The report for people and agents; steps that did not run are left out.
     var text: String {
-        (steps.filter { $0.status != .skipped }.map(\.line) + [window.map { "the window says:\n" + $0 }].compactMap { $0 }).joined(separator: "\n")
+        (steps.filter { $0.status != .skipped }.map(\.line) + [complaintText, window.map { "the window says:\n" + $0 }].compactMap { $0 }).joined(separator: "\n")
     }
 }
 
@@ -201,6 +213,7 @@ func perform(_ steps: [Step], on app: any Driver, careful: Bool = false, report:
             break
         }
     }
+    outcome.complaints = app.takeComplaints().map(Secrets.hide)
     return outcome
 }
 

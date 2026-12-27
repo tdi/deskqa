@@ -34,8 +34,8 @@ with tempfile.TemporaryDirectory() as folder:
     # Every example in the documents must be one that the program takes.
     for document in "README.md", "skills/deskqa/SKILL.md":
         text = (root / document).read_text()
-        steps = [json.loads(one) for one in re.findall(r'(?m)^(?:\| `)?(\{ "(?!app|port)[^`\n]*\})(?:` \|.*)?$', text)]
-        whole = [json.loads(one) for one in re.findall(r'```json\n(\{ *\n? *"(?:app|port)".*?)```', text, re.S)]
+        steps = [json.loads(one) for one in re.findall(r'(?m)^(?:\| `)?(\{ "(?!app|port)(?!url": "http)[^`\n]*\})(?:` \|.*)?$', text)]
+        whole = [json.loads(one) for one in re.findall(r'```json\n(\{ *\n? *"(?:app|port|url)".*?)```', text, re.S)]
         assert whole and steps, document
         for example in whole + [{"app": "a", "steps": [one]} for one in steps]:
             scenario.write_text(json.dumps(example))
