@@ -82,7 +82,7 @@ One action each; two in one step are refused. Names are exact, but case does not
 | nothing moved | Not a failure: the end of the list, or nothing there scrolls. Name something inside the list with `in`. |
 | no icon looks like | Describe its shape in other words, once or twice. Then take a picture of the window and look for another way. |
 | icons look like | Several are alike, such as one in every row. Reach it by a name or a shortcut. |
-| needs the local model | Do it without `icon` and `ask`. If there is no other way, ask the user before running `deskqa-model`: it downloads 3.2 GB. |
+| needs the local model | Do it without `icon` and `ask`. If there is no other way, ask the user before running `deskqa-model`: it downloads 3.2 GB and takes 4.6 GB on the disk. |
 | the screen is locked | Ask the user to unlock the Mac. Only `port:N` works with a locked screen. |
 | is covered by | A dialog, a menu or another window is on top; the message gives its size. Look, and deal with that first. If you see nothing, take a picture, then try once more. |
 | has 2 pages | Add `page` with part of the title. |

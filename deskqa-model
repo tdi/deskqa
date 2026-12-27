@@ -1,9 +1,10 @@
 #!/bin/bash
-# Get the local model for `ask` (3.2 GB) and Google's two libraries that run it. Run it again to repair or to go on after a break.
+# Get the local model for `ask` (3.2 GB) and Google's two libraries that run it, and make it ready for this Mac. Run it again to repair or to go on after a break.
 set -euo pipefail
 [ $# -eq 0 ] || { echo "usage: deskqa-model" >&2; exit 2; }
 [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 27 ] || { echo "the model needs macOS 27; every other step works without it" >&2; exit 1; }
 [ "$(uname -m)" = arm64 ] || { echo "the model needs Apple silicon; every other step works without it" >&2; exit 1; }
+here=$(cd "$(dirname "$0")" && pwd)
 to="$HOME/Library/Application Support/deskqa"
 mkdir -p "$to/runtime"
 cd "$to"
@@ -54,17 +55,27 @@ library "https://storage.googleapis.com/litert/binaries/nightly/archive/litert_p
 
 m=gemma-4-E2B-skyfall_coreai_4k.litertlm
 sum=205e18aeb786ebbc435af080a42545948f90e974969baae90482993c3fc57278
-if [ -f "$m" ]; then
-  has "$m" $sum && { echo "the model is ready"; exit 0; }
+if [ -f "$m" ] && ! has "$m" $sum; then
   echo "the model file is damaged; getting it again" >&2
   rm -f "$m"
 fi
-curl -fL --retry 3 -C - -o "$m.part" \
-  "https://huggingface.co/KamilPyc/gemma-4-E2B-skyfall-coreai/resolve/3b011f7cc4efee7ea2b7d17cc629ec04f8060104/$m"
-has "$m.part" $sum || {
-  rm -f "$m.part"   # or the next run would resume a broken download
-  echo "the model did not download correctly; run deskqa-model again" >&2
-  exit 1
-}
-mv "$m.part" "$m"
-echo "the model is ready"
+if [ ! -f "$m" ]; then
+  curl -fL --retry 3 -C - -o "$m.part" \
+    "https://huggingface.co/KamilPyc/gemma-4-E2B-skyfall-coreai/resolve/3b011f7cc4efee7ea2b7d17cc629ec04f8060104/$m"
+  has "$m.part" $sum || {
+    rm -f "$m.part"   # or the next run would resume a broken download
+    echo "the model did not download correctly; run deskqa-model again" >&2
+    exit 1
+  }
+  mv "$m.part" "$m"
+fi
+
+# The first use compiles the model for this Mac, which takes a while and 1.5 GB.
+for deskqa in "$here/deskqa" "$here/.build/release/deskqa"; do
+  [ -x "$deskqa" ] || continue
+  echo "preparing the model for this Mac; this can take a minute, only the first time"
+  "$deskqa" --prepare-model >/dev/null || { echo "the model is here, but could not be prepared" >&2; exit 1; }
+  echo "the model is ready"
+  exit 0
+done
+echo "the model is here; the first ask or icon will prepare it, which can take a minute"

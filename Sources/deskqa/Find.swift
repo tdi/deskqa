@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// The label without a leading icon: icon fonts and text recognition put one there as a lone character ("O Settings").
@@ -157,6 +158,20 @@ func checkPick(_ pick: Element, of elements: [Element], task: String, text: () t
 
 func isRisky(_ element: Element, text: () throws -> String) throws -> Bool {
     try Risk.names(element.label) || Risk.agrees(element.label, isInDialog: element.dialog != nil, says: { try element.dialog ?? text() })
+}
+
+/// The first use compiles the model for this Mac, words and pictures each on their own. Done here, no test has to wait for it.
+func prepareModel() throws {
+    let model = try model()
+    guard try model.choose("open the settings", among: [Element(role: "AXButton", label: "Search"), Element(role: "AXButton", label: "Settings")]) == 1 else {
+        throw Failure(text: "the local model works, but gave a wrong answer to a simple question")
+    }
+    guard let page = CGContext(data: nil, width: 720, height: 480, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { throw Failure(text: "could not draw a picture for the model") }
+    page.setFillColor(CGColor(gray: 1, alpha: 1))
+    page.fill(CGRect(x: 0, y: 0, width: 720, height: 480))
+    page.setFillColor(CGColor(red: 1, green: 0, blue: 0, alpha: 1))
+    page.fillEllipse(in: CGRect(x: 120, y: 180, width: 120, height: 120))
+    _ = try page.makeImage().map { try model.point(to: "red circle", in: $0) }
 }
 
 nonisolated(unsafe) var loaded: LocalModel?

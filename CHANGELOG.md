@@ -2,6 +2,11 @@
 
 Before 1.0 the scenario format, the JSON report and the command line may change in any 0.x release. Changes that break something are marked **breaking**.
 
+## 0.2.1
+
+- `deskqa-model` prepares the model for your Mac right after the download, so that the first `ask` or `icon` does not have to. `deskqa --prepare-model` does only that.
+- The documents say how much room the model takes: 4.6 GB, of which 3.2 GB are downloaded.
+
 ## 0.2.0
 
 - **Web pages.** `"url"` in a scenario, or the app `browser` in the MCP server, starts a Chrome of its own: invisible unless you ask to see it, with an empty profile that is deleted afterwards. A `url` step goes to another page, and steps follow a link into a new tab.

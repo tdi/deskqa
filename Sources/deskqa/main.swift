@@ -1,6 +1,6 @@
 import AppKit
 
-let version = "0.2.0"
+let version = "0.2.1"
 let usage = """
     deskqa scenario.json...              run the steps against live apps; exit code 0 passed, 1 a step failed, 2 could not run
     deskqa --json scenario.json...       the same, with one JSON report on stdout
@@ -10,6 +10,7 @@ let usage = """
     deskqa --dry tree.txt scenario.json  only show which control each step picks from a list, one "role|name" a line
     deskqa --mcp [--allow-risky] app...  an MCP server on stdio for these apps ("browser" for web pages, "any" for all)
     deskqa --doctor                      check permissions, keyboard, languages and the local model
+    deskqa --prepare-model               make the local model ready for this Mac; deskqa-model does it after the download
     deskqa --self-check | --version | --help
     """
 
@@ -56,6 +57,7 @@ do {
         server.serve()
     case ("--self-check", 1): selfCheck()
     case ("--doctor", 1): exit(doctor() ? 0 : 1)
+    case ("--prepare-model", 1): try prepareModel()
     case ("--version", 1): say(version)
     case ("--help", _), ("-h", _): say(usage)
     case ("--changes", 2...): exit(try runScenarios(Array(arguments.dropFirst()), changes: true) ? 0 : 1)

@@ -198,8 +198,10 @@ Over MCP the app is called `browser`. It stays open between calls; add `--show-b
 `{ "ask": "open the file explorer" }` lets a small model on your Mac choose the control. Nothing leaves the machine, and a choice takes about a third of a second once the model is loaded.
 
 ```sh
-deskqa-model    # 3.2 GB; needs macOS 27 and Apple silicon
+deskqa-model    # downloads 3.2 GB; needs macOS 27 and Apple silicon
 ```
+
+After the download it prepares the model for your Mac, once, which takes from some seconds to a minute. Both together take 4.6 GB on the disk, in `~/Library/Application Support/deskqa`; delete that folder to be rid of it.
 
 It is optional, and only `ask` and `icon` use it. It often says "none" when unsure, and it can also be wrong and sound certain, so check with `expect` and prefer `click` wherever you know the name.
 
