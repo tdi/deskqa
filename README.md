@@ -2,6 +2,7 @@
 
 <p align="center">
   <a href="#quick-start">Quick start</a> ·
+  <a href="#demos">Demos</a> ·
   <a href="#for-agents">For agents</a> ·
   <a href="#scenarios">Scenarios</a> ·
   <a href="#what-it-will-not-do">Safety</a> ·
@@ -16,13 +17,7 @@ An agent got one prompt, wrote the steps, and found out what is broken in a prac
 
 <p align="center"><img src="docs/demo.gif" alt="An agent tests the checkout of a practice shop with deskqa and reports a field that takes no text and a button that does nothing" width="100%"></p>
 
-More of them, each with its prompt and the agent's answer:
-
-<details><summary><b>A native Mac app:</b> Calculator</summary><br><img src="docs/demo-calc.gif" alt="An agent checks two sums and a division by zero in Calculator" width="100%"></details>
-<details><summary><b>An Electron app:</b> VS Code</summary><br><img src="docs/demo-vscode.gif" alt="An agent searches in VS Code and opens three of its views" width="100%"></details>
-<details><summary><b>An online shop:</b> from the login to the order</summary><br><img src="docs/demo-shop.gif" alt="An agent buys a product in a practice shop and checks the total" width="100%"></details>
-
-The steps are replayed with pauses; the times are real. [All four as one film](https://github.com/tdi/deskqa/releases/download/v0.2.0/deskqa-demo.mp4) (1:50).
+[Three more demos](#demos): a native Mac app, VS Code, and a whole purchase.
 
 > **0.x.** The scenario format may still change. Needs macOS 15 or later and Swift 6 (Xcode or its command line tools). The drivers for native apps are tested by hand, so far only on macOS 27 with Apple silicon.
 
@@ -48,6 +43,28 @@ macOS asks for permissions for the app that *starts* deskqa: your terminal, edit
 |---|---|
 | Accessibility | every app except `electron` and `browser` |
 | Screen & System Audio Recording | `picture`, and screenshots |
+
+## Demos
+
+Each shows the prompt, the steps that an agent wrote from it, and the agent's answer. The steps are replayed with pauses; the times are real. [All four as one film](https://github.com/tdi/deskqa/releases/download/v0.2.0/deskqa-demo.mp4) (1:50).
+
+### A native Mac app: Calculator
+
+> Use deskqa to test the Calculator app on this Mac: is 12 × 34 really 408, is 20% of 50 really 10, and what happens when you divide by zero?
+
+<p align="center"><img src="docs/demo-calc.gif" alt="An agent checks two sums and a division by zero in Calculator" width="100%"></p>
+
+### An Electron app: VS Code
+
+> Use deskqa to test VS Code: search for "coffee", then open Source Control, Extensions and the notifications. Check that each one really opens.
+
+<p align="center"><img src="docs/demo-vscode.gif" alt="An agent searches in VS Code and opens three of its views" width="100%"></p>
+
+### An online shop
+
+> Use deskqa to test the shop at saucedemo.com: log in as standard_user, put two products in the cart, remove one and buy the other. Check that an empty address form is refused and that the total is right.
+
+<p align="center"><img src="docs/demo-shop.gif" alt="An agent buys a product in a practice shop and checks the total" width="100%"></p>
 
 ## Four ways to see a window
 
