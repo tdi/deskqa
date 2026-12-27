@@ -12,9 +12,17 @@
 
 It works with native apps, with Electron apps, with [web pages](#web-pages), and with apps that draw everything themselves and tell macOS nothing (GPUI, custom canvases).
 
-An agent got one sentence, wrote the steps, and found out what is broken in a practice shop:
+An agent got one prompt, wrote the steps, and found out what is broken in a practice shop:
 
 <p align="center"><img src="docs/demo.gif" alt="An agent tests the checkout of a practice shop with deskqa and reports a field that takes no text and a button that does nothing" width="100%"></p>
+
+More of them, each with its prompt and the agent's answer:
+
+<details><summary><b>A native Mac app:</b> Calculator</summary><br><img src="docs/demo-calc.gif" alt="An agent checks two sums and a division by zero in Calculator" width="100%"></details>
+<details><summary><b>An Electron app:</b> VS Code</summary><br><img src="docs/demo-vscode.gif" alt="An agent searches in VS Code and opens three of its views" width="100%"></details>
+<details><summary><b>An online shop:</b> from the login to the order</summary><br><img src="docs/demo-shop.gif" alt="An agent buys a product in a practice shop and checks the total" width="100%"></details>
+
+The steps are replayed with pauses; the times are real. [All four as one film](https://github.com/tdi/deskqa/releases/download/v0.2.0/deskqa-demo.mp4) (1:50).
 
 > **0.x.** The scenario format may still change. Needs macOS 15 or later and Swift 6 (Xcode or its command line tools). The drivers for native apps are tested by hand, so far only on macOS 27 with Apple silicon.
 
