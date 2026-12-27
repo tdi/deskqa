@@ -1,0 +1,9 @@
+{
+  "app": "DeskqaFixture",
+  "steps": [
+    { "ask": "add one more" },
+    { "expect": "Result: 1" },
+    { "ask": "click the search button again" },
+    { "expect": "Result: 2" }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "app": "DeskqaFixture",
+  "steps": [
+    { "icon": "gear icon" },
+    { "expect": "Icon gearshape" },
+    { "icon": "trash icon" },
+    { "expect": "Icon trash" },
+    { "icon": "bell icon" },
+    { "expect": "Icon bell" },
+    { "icon": "heart icon" },
+    { "expect": "Icon heart" }
+  ]
+}

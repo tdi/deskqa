@@ -1,0 +1,16 @@
+{
+  "app": "DeskqaFixture",
+  "steps": [
+    { "expect": "Ready" },
+    { "type": "kawa", "into": "Name Field" },
+    { "click": "Search" },
+    { "expect": "Searched kawa" },
+    { "click": "Add One" },
+    { "expect": "Result: 2" },
+    { "click": "Move to Trash" },
+    { "click": "Cancel" },
+    { "expect": "Items: 3" },
+    { "click": "Search" },
+    { "expect": "Result: 3" }
+  ]
+}

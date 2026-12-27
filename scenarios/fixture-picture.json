@@ -1,0 +1,18 @@
+{
+  "app": "DeskqaFixture",
+  "screen": true,
+  "steps": [
+    { "expect": "Ready" },
+    { "type": "x", "into": "Enter a value" },
+    { "key": "backspace" },
+    { "type": "kawa 2", "into": "Enter a value" },
+    { "click": "Search" },
+    { "expect": "Searched kawa 2" },
+    { "click": "Add One" },
+    { "expect": "Result: 2" },
+    { "click": "Move to Trash" },
+    { "expect": "asks before it deletes" },
+    { "click": "Cancel" },
+    { "expect": "Items: 3" }
+  ]
+}

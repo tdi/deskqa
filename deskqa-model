@@ -1,0 +1,70 @@
+#!/bin/bash
+# Get the local model for `ask` (3.2 GB) and Google's two libraries that run it. Run it again to repair or to go on after a break.
+set -euo pipefail
+[ $# -eq 0 ] || { echo "usage: deskqa-model" >&2; exit 2; }
+[ "$(sw_vers -productVersion | cut -d. -f1)" -ge 27 ] || { echo "the model needs macOS 27; every other step works without it" >&2; exit 1; }
+[ "$(uname -m)" = arm64 ] || { echo "the model needs Apple silicon; every other step works without it" >&2; exit 1; }
+to="$HOME/Library/Application Support/deskqa"
+mkdir -p "$to/runtime"
+cd "$to"
+# has <file> <sha256>
+has() { [ -f "$1" ] && echo "$2  $1" | shasum -a 256 -c --status; }
+
+# Two libraries of LiteRT-LM (Apache 2.0), each out of a much larger archive: only the part that holds it is fetched.
+library() {   # <archive> <file in it> <sha256>
+  local to="runtime/$(basename "$2")"
+  has "$to" "$3" && return
+  python3 - "$1" "$2" "$to.part" <<'PY'
+import io, sys, urllib.request, zipfile
+
+class Remote(io.RawIOBase):
+    """A file on a server, read piece by piece."""
+    def __init__(self, url):
+        self.url, self.at = url, 0
+        with urllib.request.urlopen(urllib.request.Request(url, method="HEAD"), timeout=30) as reply:
+            self.size = int(reply.headers["Content-Length"])
+    def seekable(self): return True
+    def readable(self): return True
+    def tell(self): return self.at
+    def seek(self, offset, whence=0):
+        self.at = [0, self.at, self.size][whence] + offset
+        return self.at
+    def readinto(self, buffer):
+        last = min(self.at + len(buffer), self.size) - 1
+        if last < self.at: return 0
+        request = urllib.request.Request(self.url, headers={"Range": f"bytes={self.at}-{last}"})
+        with urllib.request.urlopen(request, timeout=60) as reply:
+            if reply.status != 206: raise SystemExit("the server sends only whole files")
+            data = reply.read()
+        buffer[:len(data)] = data
+        self.at += len(data)
+        return len(data)
+
+url, name, to = sys.argv[1:]
+with zipfile.ZipFile(io.BufferedReader(Remote(url), 1 << 20)) as archive, open(to, "wb") as out:
+    out.write(archive.read(name))
+PY
+  has "$to.part" "$3" || { rm -f "$to.part"; echo "$(basename "$2") did not download correctly" >&2; exit 1; }
+  mv "$to.part" "$to"
+}
+library "https://files.pythonhosted.org/packages/52/6d/2341e0fb16e79f9e7cd694ed283cd36585b295746e27b3a6275e50ee41cd/litert_lm_api_nightly-0.21.0.dev20261217-py3-none-macosx_12_0_arm64.whl" \
+  litert_lm/liblitert-lm.dylib 2cf700abd2b3ccce104a8728689c2e2e9ca2bdcbc530707f3ae6f132ad56c5a8
+library "https://storage.googleapis.com/litert/binaries/nightly/archive/litert_prebuilts_20261218.zip" \
+  macos_arm64/libLiteRtDispatch_AppleCoreAI.dylib cbc11f6b32e828cf7664760e52b01db5e51fd0e012e2a0dfea034b26bb388f91
+
+m=gemma-4-E2B-skyfall_coreai_4k.litertlm
+sum=205e18aeb786ebbc435af080a42545948f90e974969baae90482993c3fc57278
+if [ -f "$m" ]; then
+  has "$m" $sum && { echo "the model is ready"; exit 0; }
+  echo "the model file is damaged; getting it again" >&2
+  rm -f "$m"
+fi
+curl -fL --retry 3 -C - -o "$m.part" \
+  "https://huggingface.co/KamilPyc/gemma-4-E2B-skyfall-coreai/resolve/3b011f7cc4efee7ea2b7d17cc629ec04f8060104/$m"
+has "$m.part" $sum || {
+  rm -f "$m.part"   # or the next run would resume a broken download
+  echo "the model did not download correctly; run deskqa-model again" >&2
+  exit 1
+}
+mv "$m.part" "$m"
+echo "the model is ready"

@@ -1,0 +1,19 @@
+{
+  "app": "DeskqaFixture",
+  "steps": [
+    { "doubleClick": "Line 3" },
+    { "expect": "Opened Line 3" },
+    { "rightClick": "Line 4" },
+    { "click": "Mark" },
+    { "expect": "Marked Line 4" },
+    { "drag": "Line 5", "to": "Basket" },
+    { "expect": "Dropped Line 5" },
+    { "scroll": "down", "in": "Line 2", "until": "Line 47" },
+    { "doubleClick": "Line 47" },
+    { "expect": "Opened Line 47" },
+    { "scroll": "up", "in": "Line 47", "until": "Line 1" },
+    { "doubleClick": "Line 1" },
+    { "expect": "Opened Line 1" },
+    { "scroll": "down", "in": "Search" }
+  ]
+}

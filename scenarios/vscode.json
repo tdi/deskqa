@@ -1,0 +1,19 @@
+{
+  "port": 9333,
+  "steps": [
+    { "expect": "Continue with GitHub" },
+    { "click": "Continue without Signing In" },
+    { "expect": "Dark High Contrast" },
+    { "click": "Close" },
+    { "click": "Explorer (⇧⌘E)" },
+    { "expect": "You have not yet opened a folder" },
+    { "click": "Source Control (⌃⇧G)" },
+    { "expect": "to use Git features" },
+    { "click": "Search (⇧⌘F)" },
+    { "type": "coffee", "into": "Search: Type Search Term and press Enter to search" },
+    { "expect": "You have not opened or specified a folder" },
+    { "replace": "deskqa", "into": "Search: Type Search Term and press Enter to search" },
+    { "click": "Notifications" },
+    { "expect": "No new notifications" }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "port": 9333,
+  "steps": [
+    { "click": "Continue without Signing In" },
+    { "click": "Close" },
+    { "ask": "open the file explorer" },
+    { "expect": "You have not yet opened a folder" },
+    { "ask": "open source control" },
+    { "expect": "to use Git features" },
+    { "ask": "search in files" },
+    { "type": "coffee", "into": "Search: Type Search Term and press Enter to search" },
+    { "expect": "You have not opened or specified a folder" },
+    { "ask": "pokaż rozszerzenia" },
+    { "expect": "Installed" },
+    { "ask": "show notifications" },
+    { "expect": "No new notifications" }
+  ]
+}

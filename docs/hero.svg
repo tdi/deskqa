@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" role="img" aria-label="deskqa runs one list of steps against any macOS app: a passed scenario in a terminal, and the three ways it reads a window">
+  <style>
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace }
+    .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif }
+    .dim { fill: #8b93a7 } .fg { fill: #e8ebf2 } .ok { fill: #5fd39a } .t { fill: #f2b35e }
+  </style>
+  <rect width="1200" height="520" rx="22" fill="#10131b"/>
+  <g class="sans">
+    <text x="56" y="92" font-size="54" font-weight="700" class="fg" letter-spacing="-1.5">deskqa</text>
+    <text x="56" y="132" font-size="22" class="dim">Click through any macOS app, fast. For agents and for scripts.</text>
+  </g>
+  <g transform="translate(56 172)">
+    <rect width="640" height="292" rx="14" fill="#181c27" stroke="#2a3040"/>
+    <circle cx="24" cy="23" r="6" fill="#3a4256"/><circle cx="44" cy="23" r="6" fill="#3a4256"/><circle cx="64" cy="23" r="6" fill="#3a4256"/>
+    <g class="mono" font-size="16.5">
+      <text x="24" y="72" class="fg"><tspan class="dim">$</tspan> deskqa scenarios/fixture.json</text>
+      <g transform="translate(24 104)"><text class="ok">ok</text><text x="104" text-anchor="end" class="t">11 ms</text><text x="124" class="fg">type kawa into Name Field</text></g>
+      <g transform="translate(24 132)"><text class="ok">ok</text><text x="104" text-anchor="end" class="t">87 ms</text><text x="124" class="fg">click Search</text></g>
+      <g transform="translate(24 160)"><text class="ok">ok</text><text x="104" text-anchor="end" class="t">15 ms</text><text x="124" class="fg">expect Searched kawa</text></g>
+      <g transform="translate(24 188)"><text class="ok">ok</text><text x="104" text-anchor="end" class="t">17 ms</text><text x="124" class="fg">click Add One</text></g>
+      <g transform="translate(24 216)"><text class="ok">ok</text><text x="104" text-anchor="end" class="t">8 ms</text><text x="124" class="fg">expect Result: 2</text></g>
+      <text x="24" y="240" class="dim">…</text>
+      <text x="24" y="268"><tspan class="ok">PASS</tspan><tspan class="dim">  11 steps in 867 ms, accessibility</tspan></text>
+    </g>
+  </g>
+  <g transform="translate(736 172)" class="sans">
+    <g>
+      <rect width="408" height="86" rx="14" fill="#181c27" stroke="#2a3040"/><rect width="5" height="54" x="0" y="16" rx="2.5" fill="#6aa5ff"/>
+      <text x="26" y="37" font-size="20" font-weight="600" class="fg">electron</text>
+      <text x="26" y="64" font-size="16" class="dim">asks the page, through DevTools</text>
+    </g>
+    <g transform="translate(0 103)">
+      <rect width="408" height="86" rx="14" fill="#181c27" stroke="#2a3040"/><rect width="5" height="54" x="0" y="16" rx="2.5" fill="#5fd39a"/>
+      <text x="26" y="37" font-size="20" font-weight="600" class="fg">accessibility</text>
+      <text x="26" y="64" font-size="16" class="dim">asks macOS what controls there are</text>
+    </g>
+    <g transform="translate(0 206)">
+      <rect width="408" height="86" rx="14" fill="#181c27" stroke="#2a3040"/><rect width="5" height="54" x="0" y="16" rx="2.5" fill="#f2b35e"/>
+      <text x="26" y="37" font-size="20" font-weight="600" class="fg">picture</text>
+      <text x="26" y="64" font-size="16" class="dim">reads the text on a picture of the window</text>
+    </g>
+  </g>
+</svg>

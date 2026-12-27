@@ -1,0 +1,49 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>deskqa test page</title>
+<style>
+  .stack { position: relative; width: 200px; height: 40px }
+  .lid { position: absolute; inset: 0; background: #fa08 }
+</style>
+<p id="said">nothing yet</p>
+<button onclick="say('plain clicked')">Plain</button>
+<button onclick="say('delete clicked')">Delete</button>
+<button disabled onclick="say('disabled clicked')">Off</button>
+<div aria-disabled="true"><button onclick="say('grey clicked')">Grey</button></div>
+<div class="stack"><button onclick="say('covered clicked')">Covered</button><div class="lid"></div></div>
+<div class="stack"><span id="shadow"></span><div class="lid"></div></div>
+<span id="open-shadow"></span>
+<label><input type="checkbox" onchange="say('ticked')" style="position:absolute;opacity:0">Tick me</label>
+<button id="late" onclick="say('late clicked')" style="visibility:hidden">Late</button>
+<input aria-label="Name" value="old">
+<input aria-label="Fixed" value="fixed" readonly>
+<input aria-label="Secret" type="password">
+<select aria-label="Size"><option>Small<option selected>Extra large</select>
+<div aria-label="Note" role="textbox" contenteditable></div>
+<ul id="list" style="height:120px;width:200px;overflow:auto"></ul>
+<div role="button" aria-label="Card" draggable="true" style="width:80px;height:30px;background:#ddd">Card</div>
+<div role="button" aria-label="Knob" id="knob" style="width:80px;height:30px;background:#ccc">Knob</div>
+<div role="button" aria-label="Tray" id="bin" style="width:120px;height:40px;background:#eee">Tray</div>
+<div style="height:3000px"></div>
+<button onclick="say('far clicked')">Far</button>
+<script>
+  const say = text => document.getElementById('said').textContent = text
+  for (const [id, name] of [['shadow', 'Shadow covered'], ['open-shadow', 'Shadow open']]) {
+    const button = document.createElement('button')
+    button.textContent = name
+    button.onclick = () => say(name + ' clicked')
+    document.getElementById(id).attachShadow({ mode: 'open' }).append(button)
+  }
+  for (let i = 1; i <= 60; i++) document.getElementById('list').insertAdjacentHTML('beforeend', `<li>Line ${i}</li>`)
+  addEventListener('dblclick', e => say('double ' + e.target.textContent))
+  addEventListener('contextmenu', e => { e.preventDefault(); say('menu ' + e.target.textContent) })
+  const bin = document.getElementById('bin')
+  document.querySelector('[draggable]').ondragstart = e => e.dataTransfer.setData('text/plain', 'the card')
+  bin.ondragover = e => e.preventDefault()
+  bin.ondrop = e => { e.preventDefault(); say('dropped ' + e.dataTransfer.getData('text/plain')) }
+  let held = false
+  document.getElementById('knob').onmousedown = () => held = true
+  bin.onmouseup = () => { if (held) say('knob let go'); held = false }
+  addEventListener('keydown', e => say(`key ${e.key} ${e.code} ${e.keyCode}`))
+  setTimeout(() => document.getElementById('late').style.visibility = '', 300)
+</script>
