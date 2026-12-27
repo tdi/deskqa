@@ -12,8 +12,9 @@ python3 tests/electron.py
 python3 tests/browser.py
 python3 tests/mcp.py    # this and the next click for real on your screen: hands off the mouse
 ./demo.sh scenarios/fixture-pointer.json
+python3 tests/background.py
 ```
 
-CI cannot run the last two, because they need permissions that only a person can give. Say in the pull request whether you ran them.
+CI cannot run the last three, because they need permissions that only a person can give. Say in the pull request whether you ran them.
 
 deskqa stays small on purpose. Out of scope: Windows and Linux, a large model looking at every step, clicking by coordinates, loops and conditions in scenarios, and recording. For anything bigger than a fix, please open an issue first.

@@ -105,7 +105,7 @@ struct NativeApp: Driver {
         for (x, y) in places {
             let point = CGPoint(x: shown.minX + shown.width * x, y: shown.minY + shown.height * y)
             guard window.frame.contains(point) else { continue }
-            if let cover = screen.cover(of: window, at: point) { throw Failure(text: "\"\(element.label)\" is covered by \(cover)") }
+            if !Background.isOn, let cover = screen.cover(of: window, at: point) { throw Failure(text: "\"\(element.label)\" is covered by \(cover)") }
             // Scrolled half away, or under a button of its own, the click would do something else.
             if AX.gets(ref, clickAt: point, of: pid, loosely: loosely) { return point }
         }

@@ -110,8 +110,15 @@ final class Fixture: NSObject, NSApplicationDelegate, NSTableViewDataSource, NST
         window.title = "Deskqa Fixture"
         window.center()
         window.initialFirstResponder = table   // a caret in an empty field can be read as a letter
+        let before = NSWorkspace.shared.frontmostApplication
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
+        guard CommandLine.arguments.contains("--behind"), let before else { return }
+        // Give the front back. An app that never had it would have no menu bar.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            NSApp.yieldActivation(to: before)
+            before.activate(from: .current, options: [])
+        }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }

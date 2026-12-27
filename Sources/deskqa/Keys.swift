@@ -128,6 +128,7 @@ func checkRunning(_ pid: pid_t) throws {
 
 func bringToFront(_ pid: pid_t) throws {
     try checkUnlocked()
+    if Background.isOn { return try checkRunning(pid) }
     let deadline = Date(timeIntervalSinceNow: 1)
     while !hasFocus(pid) {
         try checkRunning(pid)
@@ -162,7 +163,7 @@ func postText(_ text: String, to pid: pid_t) throws {
     try bringToFront(pid)
     for (index, character) in text.enumerated() {
         // An app that is not in front drops keys.
-        guard hasFocus(pid) else { throw Failure(text: "the app lost the keyboard after \(index) of \(text.count) characters") }
+        guard Background.isOn || hasFocus(pid) else { throw Failure(text: "the app lost the keyboard after \(index) of \(text.count) characters") }
         if character.isNewline { try post(36, [], to: pid) } else { try post(0, [], text: String(character), to: pid) }
         usleep(4_000)
     }

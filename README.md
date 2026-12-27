@@ -160,6 +160,30 @@ The target is one of:
 - `"url"`: a web page, in a [browser of its own](#web-pages).
 - `"port"`: the debugging port of an Electron app. Add `"page"`, part of its title or address, when there are several.
 
+### In the background
+
+```json
+{
+  "app": "com.example.app",
+  "background": true,
+  "steps": [
+    { "doubleClick": "Invoice 2" },
+    { "expect": "Paid" }
+  ]
+}
+```
+
+With `"background": true` the app stays behind your windows and you can go on working: deskqa sends clicks, keys and scrolling straight to it, and leaves your keyboard and pointer alone. Over MCP, start the server with `--mcp --background`. Web pages and Electron apps never take the front anyway.
+
+- An app read by `accessibility` may be covered completely. One read as a `picture` must show at least in part, since many apps stop drawing when nobody sees them; otherwise the step fails.
+- The window must not be minimized, or on another Space.
+- `rightClick` brings the window forward, because macOS shows a context menu that way. The keyboard stays with you.
+- `drag` fails: it needs the real pointer.
+- An app can still come to the front by itself, for example when it opens a new window.
+- It uses a function of macOS without documentation. If a later macOS drops it, the step fails and nothing takes the front.
+
+Tried with AppKit, Calculator, Qt 5 (OpenSCAD) and GPUI, on macOS 27.
+
 To find the names, list what deskqa sees:
 
 ```sh
@@ -229,7 +253,7 @@ These are guards against accidents, not a sandbox. Use test data, not the accoun
 
 ## Limits
 
-- `picture` sees text, and icons only through [`icon`](#icons). It reads only the app's frontmost window. That window must be on the screen, and the pointer is borrowed for a moment.
+- `picture` sees text, and icons only through [`icon`](#icons). It reads only the app's frontmost window. That window must be on the screen, and the pointer is borrowed for a moment, unless it works [in the background](#in-the-background).
 - The first text recognition after a restart can take half a minute.
 - `electron` looks into 30 iframes at most. Its keys go to the page: a shortcut that only the menu bar knows does nothing.
 - Text recognition can misread a letter. `--look` shows what it read, and a failed step names the nearest text. It reads the languages of your Mac and English; set `DESKQA_LANGUAGES=de-DE,en-US` for others, or to get the same on every machine.
@@ -247,6 +271,7 @@ These are guards against accidents, not a sandbox. Use test data, not the accoun
 | `tests/electron.py` | the page driver, scrolling, dragging, secrets, the JSON report, risky clicks | any Chromium |
 | `tests/browser.py` | web pages: waiting, tabs, iframes, errors, cleaning up | any Chromium |
 | `tests/mcp.py` | both native drivers, a covered window, an app that quits | permissions, hands off the mouse |
+| `tests/background.py` | an app behind a window that covers it | permissions |
 | `./demo.sh scenarios/fixture-picture.json` | `picture` from start to end, with a dialog | permissions |
 | `./demo.sh scenarios/fixture-pointer.json` | scrolling, dragging, double and right click | permissions, hands off the mouse |
 | `./demo-vscode.sh` | a real app: VS Code with an empty profile | VS Code |

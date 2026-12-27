@@ -38,6 +38,16 @@ final class ScreenApp: Driver {
         return Window(id: front.id, frame: front.frame)
     }
 
+    /// An app that draws itself stops when nothing of its window shows. Its picture is then an old one, and a click goes by what was there before.
+    private func checkDrawn() throws {
+        guard Background.isOn else { return }
+        let window = try window()
+        let front = Self.windows().prefix { $0.id != window.id }.filter { $0.layer == 0 && $0.pid != pid }.map(\.frame)
+        guard Background.shows(window.frame, behind: front) else {
+            throw Failure(text: "the window is all covered, so its picture may be an old one; let a part of it show, or leave \"background\" out")
+        }
+    }
+
     /// Open menus, but also what macOS suggests under a text field: they come beside the window and not in its place.
     private func menus() -> [Window] {
         Self.windows().filter { $0.pid == pid && $0.layer == Self.openMenu && $0.frame.height >= 16 }.map { Window(id: $0.id, frame: $0.frame) }
@@ -132,6 +142,7 @@ final class ScreenApp: Driver {
 
     func elements() throws -> [Element] {
         seen = []
+        try checkDrawn()
         // A menu can close while it is read.
         return try menus().flatMap { menu in (try? read(picture(of: menu))) ?? [] } + read(picture())
     }
@@ -201,6 +212,7 @@ final class ScreenApp: Driver {
 
     func frame() throws -> CGRect { try window().frame }
     func view() throws -> (image: CGImage, frame: CGRect) {
+        try checkDrawn()
         let picture = try picture()
         return (picture.image, picture.window.frame)
     }
@@ -213,9 +225,12 @@ final class ScreenApp: Driver {
         try bringToFront(pid)
         let window = try menus().first { $0.frame.contains(point) } ?? window()
         var points = [point]
-        if case .drag(let end) = gesture { points.append(end) }
+        if case .drag(let end) = gesture {
+            guard !Background.isOn else { throw Failure(text: "drag needs the real pointer and the app in front; leave \"background\" out") }
+            points.append(end)
+        }
         let deadline = Date(timeIntervalSinceNow: 1)
-        while let cover = points.lazy.compactMap({ self.cover(of: window, at: $0) }).first {
+        while !Background.isOn, let cover = points.lazy.compactMap({ self.cover(of: window, at: $0) }).first {
             guard Date() < deadline else { throw Failure(text: "that place is covered by \(cover)") }
             usleep(20_000)
         }
@@ -229,7 +244,8 @@ final class ScreenApp: Driver {
         var events: [(CGEvent?, UInt32)] = [(mouse(.mouseMoved, point), 20_000)]
         switch gesture {
         case .click(let times, let right):
-            for count in 1...times {
+            // A window behind keeps the first click from views that did not ask for it, but only one that is counted.
+            for count in Background.isOn && times == 1 ? 0...0 : 1...times {
                 events.append((mouse(right ? .rightMouseDown : .leftMouseDown, point, count, right ? .right : .left), 20_000))
                 events.append((mouse(right ? .rightMouseUp : .leftMouseUp, point, count, right ? .right : .left), 20_000))
             }
@@ -251,9 +267,13 @@ final class ScreenApp: Driver {
         }
         guard events.allSatisfy({ $0.0 != nil }) else { throw Failure(text: "macOS refused to move the pointer") }
         for (event, pause) in events {
-            event?.post(tap: .cghidEventTap)
+            if Background.isOn, let event {
+                try Background.aim(event, at: window)
+                event.postToPid(pid)
+            } else { event?.post(tap: .cghidEventTap) }
             usleep(pause)
         }
+        if Background.isOn { return }
         if let home { CGWarpMouseCursorPosition(home) }
     }
 

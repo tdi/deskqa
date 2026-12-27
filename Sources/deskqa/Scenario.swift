@@ -94,6 +94,8 @@ struct Scenario: Decodable {
     var page: String?
     /// True reads the app from a picture of its window, false through Accessibility; without it the runner decides.
     var screen: Bool?
+    /// True leaves the app behind the others, and the pointer where it is.
+    var background: Bool?
     var steps: [Step]
 
     private struct Key: CodingKey {
@@ -106,18 +108,19 @@ struct Scenario: Decodable {
     init(from decoder: any Decoder) throws {
         let all = try decoder.container(keyedBy: Key.self)
         func value<T: Decodable>(_ key: String) throws -> T? { try all.decodeIfPresent(T.self, forKey: Key(stringValue: key)) }
-        if let unknown = all.allKeys.first(where: { !["app", "port", "url", "window", "page", "screen", "steps"].contains($0.stringValue) }) {
+        if let unknown = all.allKeys.first(where: { !["app", "port", "url", "window", "page", "screen", "background", "steps"].contains($0.stringValue) }) {
             throw Failure(text: "unknown \"\(unknown.stringValue)\" in the scenario")
         }
         (app, port, page, screen) = (try value("app"), try value("port"), try value("page"), try value("screen"))
+        background = try value("background")
         steps = try value("steps") ?? []
         (url, window) = (try value("url"), try value("window"))
         guard [app != nil, port != nil, url != nil].count(where: { $0 }) == 1 else { throw Failure(text: "a scenario needs one of app, port and url") }
         guard url.map(Step.isAddress) ?? true else { throw Failure(text: "\"url\" begins with https://, http:// or file://") }
         guard url != nil || window == nil else { throw Failure(text: "\"window\" goes with url") }
         guard app?.isEmpty != true else { throw Failure(text: "\"app\" is empty") }
-        guard port != nil || page == nil, app != nil || screen == nil else {
-            throw Failure(text: "\"page\" goes with port, \"screen\" with app")
+        guard port != nil || page == nil, app != nil || screen == nil && background == nil else {
+            throw Failure(text: "\"page\" goes with port, \"screen\" and \"background\" with app; a page never takes the front")
         }
         guard !steps.isEmpty else { throw Failure(text: "the scenario has no steps") }
     }

@@ -17,10 +17,11 @@ final class McpServer {
     init(_ arguments: [String]) throws {
         allowsRisky = arguments.contains("--allow-risky")
         showsBrowser = arguments.contains("--show-browser")
-        let allowed = arguments.filter { $0 != "--allow-risky" && $0 != "--show-browser" }
+        Background.isOn = arguments.contains("--background")
+        let allowed = arguments.filter { !["--allow-risky", "--show-browser", "--background"].contains($0) }
         if let unknown = allowed.first(where: { $0.hasPrefix("-") }) { throw Failure(text: "unknown option \(unknown)") }
         guard !allowed.isEmpty, !allowed.contains(where: { $0.trimmingCharacters(in: .whitespaces).isEmpty }) else {
-            throw Failure(text: "say which apps the server may drive: deskqa --mcp [--allow-risky] [--show-browser] <app name, bundle id, port:9333 or browser>... (or any)")
+            throw Failure(text: "say which apps the server may drive: deskqa --mcp [--allow-risky] [--show-browser] [--background] <app name, bundle id, port:9333 or browser>... (or any)")
         }
         self.allowed = try allowed.map { try Self.port($0).map { "port:\($0)" } ?? $0 }
         output = takeStdout()

@@ -139,6 +139,7 @@ func driver(pid: pid_t, screen: Bool? = nil) throws -> any Driver {
 }
 
 func driver(for scenario: Scenario) throws -> any Driver {
+    Background.isOn = scenario.background ?? false
     if let url = scenario.url {
         let browser = try BrowserApp(window: scenario.window ?? false)
         _ = try browser.open(url)

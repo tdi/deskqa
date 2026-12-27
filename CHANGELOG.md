@@ -2,6 +2,10 @@
 
 Before 1.0 the scenario format, the JSON report and the command line may change in any 0.x release. Changes that break something are marked **breaking**.
 
+## 0.2.2
+
+- **Tests while you work.** `"background": true` in a scenario, or `--background` for the MCP server, leaves the app behind your windows: clicks, keys and scrolling go straight to it, and you keep the front, the keyboard and the pointer. See the README for what it cannot do.
+
 ## 0.2.1
 
 - `deskqa-model` prepares the model for your Mac right after the download, so that the first `ask` or `icon` does not have to. `deskqa --prepare-model` does only that.

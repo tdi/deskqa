@@ -46,9 +46,15 @@ func selfCheck() {
         "", "{}", #"{"click":"a","expect":"b"}"#, #"{"key":"a","click":"b"}"#, #"{"click":"a","into":"b"}"#, #"{"ask":"a","type":"b","into":"c"}"#,
         #"{"type":"a"}"#, #"{"into":"a"}"#, #"{"clik":"a"}"#, #"{"replace":"a"}"#, #"{"replace":"a","into":""}"#, #"{"type":"a","replace":"b","into":"c"}"#, #"{"expect":""}"#, #"{"click":" "}"#, #"{"type":"","into":"a"}"#, #"{"key":"hyper+q"}"#, #"{"click":5}"#, #"{"secret":"DESKQA_NOT_SET","into":"a"}"#, #"{"secret":"HOME"}"#, #"{"scroll":"over"}"#, #"{"drag":"a"}"#, #"{"in":"a","until":"b"}"#, #"{"icon":"a","to":"b"}"#, #"{"url":"a.b"}"#, #"{"url":"javascript:x"}"#,
     ] { precondition(fails { try steps(wrong) }, wrong) }
-    for wrong in [#"{"steps":[{"key":"a"}]}"#, #"{"app":"x","port":1,"steps":[{"key":"a"}]}"#, #"{"app":"x","stpes":[],"steps":[{"key":"a"}]}"#, #"{"app":"x","url":"https://a.b","steps":[{"key":"a"}]}"#, #"{"url":"a.b","steps":[{"key":"a"}]}"#, #"{"app":"x","window":true,"steps":[{"key":"a"}]}"#, #"{"url":"https://a.b","screen":true,"steps":[{"key":"a"}]}"#] {
+    for wrong in [#"{"steps":[{"key":"a"}]}"#, #"{"app":"x","port":1,"steps":[{"key":"a"}]}"#, #"{"app":"x","stpes":[],"steps":[{"key":"a"}]}"#, #"{"app":"x","url":"https://a.b","steps":[{"key":"a"}]}"#, #"{"url":"a.b","steps":[{"key":"a"}]}"#, #"{"app":"x","window":true,"steps":[{"key":"a"}]}"#, #"{"port":1,"background":true,"steps":[{"key":"a"}]}"#, #"{"url":"https://a.b","screen":true,"steps":[{"key":"a"}]}"#] {
         precondition(fails { _ = try JSONDecoder().decode(Scenario.self, from: Data(wrong.utf8)) }, wrong)
     }
+
+    // What shows of a window behind others.
+    let back = CGRect(x: 10, y: 10, width: 100, height: 100)
+    func shows(_ others: CGRect...) -> Bool { Background.shows(back, behind: others) }
+    precondition(shows() && shows(CGRect(x: 0, y: 0, width: 60, height: 200)) && shows(CGRect(x: 30, y: 30, width: 20, height: 20)))
+    precondition(!shows(CGRect(x: 0, y: 0, width: 200, height: 200)) && !shows(CGRect(x: 0, y: 0, width: 60, height: 200), CGRect(x: 60, y: 0, width: 100, height: 200)))
 
     // What is typed never shows.
     for words in [["type": "hunter2", "into": "a"], ["replace": "hunter2", "into": "a"]] { precondition(!(try! Step(words)).title.contains("hunter2")) }

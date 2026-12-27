@@ -1,7 +1,7 @@
 class Deskqa < Formula
   desc "Click, type and check in real macOS apps, from a script or a coding agent"
   homepage "https://github.com/tdi/deskqa"
-  url "https://github.com/tdi/deskqa.git", tag: "v0.2.1"
+  url "https://github.com/tdi/deskqa.git", tag: "v0.2.2"
   license "MIT"
   head "https://github.com/tdi/deskqa.git", branch: "main"
 
